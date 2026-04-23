@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Cape Clash — Superhero Showdown Calculator
+  ==========================================
+  A single-page static web app that lets a user pick any two heroes, anti-
+  heroes, or villains from an original roster and instantly see a side-by-side
+  comparison of their powers, record, and alliances with visual bar charts
+  and a computed "matchup verdict".
+
+  Why a single HTML file? GitHub Pages serves static sites directly, no build
+  step. This index.html pulls in styles.css for look-and-feel and two JS
+  files (data/heroes.js + script.js) for data + behavior.
+-->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cape Clash — Superhero Showdown Calculator</title>
+  <meta name="description" content="Compare any two superheroes, anti-heroes, or villains side-by-side using power stats and combat records." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ========== HEADER ========== -->
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo-mark">🦸</span>
+      <div>
+        <h1>Cape Clash</h1>
+        <p class="tagline">Superhero Showdown Calculator — pick two capes, get a verdict.</p>
+      </div>
+    </div>
+
+    <!-- The three "tabs" at the top. Clicking one shows the matching <section>
+         and hides the others. The data-tab attribute is read by script.js so
+         we don't need hash routing. -->
+    <nav class="tabs" aria-label="Main navigation">
+      <button class="tab-btn active" data-tab="compare"   type="button">Compare</button>
+      <button class="tab-btn"        data-tab="how-to-use" type="button">How to Use</button>
+      <button class="tab-btn"        data-tab="about"      type="button">About</button>
+    </nav>
+  </header>
+
+  <!-- ========== MAIN CONTENT ========== -->
+  <main>
+
+    <!-- ========== TAB 1: COMPARE ========== -->
+    <section id="tab-compare" class="tab-panel active" aria-labelledby="compare">
+
+      <!-- Character pickers. Populated at load time by script.js so adding
+           characters in data/heroes.js automatically shows up here — no HTML
+           edits needed. -->
+      <div class="pickers">
+        <div class="picker-card" id="char-a-card">
+          <label for="char-a">Fighter A</label>
+          <select id="char-a" aria-label="Select fighter A"></select>
+          <div class="char-preview" id="char-a-preview"></div>
+        </div>
+
+        <div class="vs-badge" aria-hidden="true">VS</div>
+
+        <div class="picker-card" id="char-b-card">
+          <label for="char-b">Fighter B</label>
+          <select id="char-b" aria-label="Select fighter B"></select>
+          <div class="char-preview" id="char-b-preview"></div>
+        </div>
+      </div>
+
+      <!-- Action buttons row -->
+      <div class="actions">
+        <button id="compare-btn"  class="primary-btn" type="button">Clash!</button>
+        <button id="random-btn"   class="secondary-btn" type="button" title="Pick two random fighters">🎲 Random Matchup</button>
+        <button id="swap-btn"     class="secondary-btn" type="button" title="Swap Fighter A and Fighter B">⇄ Swap</button>
+        <button id="save-btn"     class="secondary-btn" type="button" title="Save this matchup to favorites">★ Save</button>
+      </div>
+
+      <!-- Empty-state hint. Hidden once the user hits "Clash!". -->
+      <p class="hint" id="empty-hint">
+        Pick two different fighters and press <strong>Clash!</strong>. For each stat, the fighter who leads gets highlighted and takes the category.
+      </p>
+
+      <!-- Results panel — hidden until a comparison runs. -->
+      <div class="results" id="results" hidden>
+
+        <!-- Verdict banner: who wins the most stat categories. -->
+        <div class="verdict" id="verdict"></div>
+
+        <!-- Grid of stat rows. Each row has A-value, B-value, and a dual bar chart. -->
+        <div class="stat-grid" id="stat-grid"></div>
+      </div>
+
+      <!-- Saved favorite matchups (localStorage). Hidden when empty. -->
+      <aside class="favorites" id="favorites-section" hidden>
+        <h2>★ Saved Showdowns</h2>
+        <ul id="favorites-list"></ul>
+        <button id="clear-favorites" class="secondary-btn" type="button">Clear all</button>
+      </aside>
+    </section>
+
+    <!-- ========== TAB 2: HOW TO USE ========== -->
+    <section id="tab-how-to-use" class="tab-panel" hidden>
+      <h2>How to Use Cape Clash</h2>
+      <ol class="howto">
+        <li><strong>Pick Fighter A</strong> from the left-hand dropdown. Characters are grouped by alignment: Heroes, Anti-heroes, and Villains.</li>
+        <li><strong>Pick Fighter B</strong> from the right-hand dropdown. The two selections must be different.</li>
+        <li>Press <strong>Clash!</strong>. A bar chart appears for each stat showing who leads.</li>
+        <li>Read the <strong>verdict banner</strong> at the top of the results — it shows which fighter won more individual stat categories.</li>
+        <li>Use <strong>🎲 Random Matchup</strong> if you can't decide who to pit against whom, or <strong>⇄ Swap</strong> to flip the sides.</li>
+        <li>Press <strong>★ Save</strong> to bookmark a matchup. Saved matchups persist across visits via <code>localStorage</code>.</li>
+      </ol>
+
+      <h3>What the stats mean</h3>
+      <ul class="stat-legend">
+        <li><strong>Strength</strong> (1–100) — raw physical power. Punches through a wall at 70, through a bank vault at 90.</li>
+        <li><strong>Speed</strong> (1–100) — top movement and reaction speed. Faster than sound kicks in around 85.</li>
+        <li><strong>Intelligence</strong> (1–100) — combined tactical and scientific IQ. Genius-tier at 90+.</li>
+        <li><strong>Durability</strong> (1–100) — damage resistance. Survives a building collapse at 80.</li>
+        <li><strong>Energy Projection</strong> (1–100) — ranged energy or elemental output. Level-cities territory at 95+.</li>
+        <li><strong>Combat Skill</strong> (1–100) — trained martial arts, weapons, battlefield tactics.</li>
+        <li><strong>Battles Won</strong> — lifetime record of confirmed victories.</li>
+        <li><strong>Battles Lost</strong> — lifetime losses. <em>Lower is better</em>; the app flips this bar automatically so the winning fighter still reads on the long side.</li>
+        <li><strong>Team-Ups</strong> — number of different allies the fighter has teamed with. Social power matters.</li>
+      </ul>
+
+      <p class="muted">All stats are from the in-universe "Meridian Index" scouting database. Real numbers for fictional people — treat them like baseball stats for capes.</p>
+    </section>
+
+    <!-- ========== TAB 3: ABOUT ========== -->
+    <section id="tab-about" class="tab-panel" hidden>
+      <h2>About this project</h2>
+      <p>
+        <strong>Cape Clash</strong> is a static single-page web app built for a class assignment on using
+        "AI employees" to develop software. The goal was to ship something genuinely fun for a casual comics
+        fan rather than a demo of what an AI can generate — pick two fighters, get a verdict, move on.
+      </p>
+      <p>
+        The roster is an <em>original</em> fictional universe. No licensed characters are used; any resemblance
+        to published superheroes is coincidental. This also means the project owner can freely expand the universe
+        — the headline anti-hero <strong>Grinlocke</strong> is a custom addition, and more characters can be added
+        at any time by editing one file.
+      </p>
+      <p>
+        <strong>About Grinlocke.</strong> A hood reaper anti-hero born from rage, injustice, and a second chance
+        he never asked for. Civilian name Marcus Locke — an overlooked young Black man from the Crown District,
+        beaten to death in a senseless act of violence and pulled back from the edge by a spirit that offered
+        him a deal: live again, but live for the protection of Black culture and community.
+      </p>
+
+      <h3>Meet the AI team</h3>
+      <p class="muted">The roles below each captured a different AI pass over the project. Listing them here satisfies the "multiple AI employees" requirement of the assignment — and makes it clear which concern was handled by which pass.</p>
+      <div class="team-grid">
+        <div class="team-card">
+          <h4>🧭 Product Manager</h4>
+          <p>Scoped the app to "compare two fighters on power stats", identified target user (casual comics fans running what-if debates), and wrote the acceptance checklist.</p>
+        </div>
+        <div class="team-card">
+          <h4>🎨 Designer</h4>
+          <p>Picked the indigo-and-gold comic-pulp palette, laid out the three-tab navigation, designed the side-by-side bar chart, and wrote the empty-state and verdict copy.</p>
+        </div>
+        <div class="team-card">
+          <h4>💻 Developer</h4>
+          <p>Implemented the HTML structure, the CSS styling, and the JavaScript behavior (character loading, comparison math, chart rendering, localStorage favorites).</p>
+        </div>
+        <div class="team-card">
+          <h4>🧪 QA Engineer</h4>
+          <p>Tested edge cases: same fighter on both sides (blocked), empty picks (blocked), the "battles lost is lower-is-better" flip, and localStorage persistence across reloads.</p>
+        </div>
+        <div class="team-card">
+          <h4>✍️ Technical Writer</h4>
+          <p>Wrote the "How to Use" tab, the in-line tooltips on buttons, the README, the screenshot guide, and the video script. Drafted character taglines and backstories.</p>
+        </div>
+        <div class="team-card">
+          <h4>🦸 World-builder</h4>
+          <p>Designed the original roster of 21 characters across three alignments, including the headline anti-hero <strong>Grinlocke</strong> — a hood reaper who, after being beaten to death and brought back by a spirit, stands watch over Black culture and community. Structured the dataset in <code>data/heroes.js</code>.</p>
+        </div>
+      </div>
+
+      <h3>Tech stack</h3>
+      <p>Vanilla HTML / CSS / JavaScript. No frameworks, no build step, no backend. Persistence via <code>localStorage</code>. Source is three short files plus the data file — the whole project is readable end-to-end in about 10 minutes.</p>
+
+      <p class="muted small">Universe disclaimer: every character in this app is original fiction. Not affiliated with, endorsed by, or derived from any published superhero franchise. The character <strong>Grinlocke</strong> is a custom creation for this project.</p>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Cape Clash · Built for CS Final · Original fiction, not affiliated with any comics publisher.</p>
+  </footer>
+
+  <!-- Scripts: data first (defines window.CAPE_HEROES), then the app logic. -->
+  <script src="data/heroes.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
